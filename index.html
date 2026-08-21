@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LR STORE</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            color: #e8f0fe;
+            min-height: 100vh;
+            padding-bottom: 100px;
+            position: relative;
+            background: #0b2b4a;
+            overflow-x: hidden;
+        }
+        /* Video background container */
+        #video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            overflow: hidden;
+            background: #0a2942;
+        }
+        #bg-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        #video-container .fallback-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a2942, #1a4b6e);
+            display: none;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(10, 41, 66, 0.6);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ===== INTRO SCREEN KECE ===== */
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #0a2942;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease;
+            overflow: hidden;
+        }
+        #intro-screen.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Intro background particles/glow */
+        #intro-screen::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(106, 176, 254, 0.15), transparent 70%);
+            border-radius: 50%;
+            animation: pulseGlow 3s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1) translate(0, 0); opacity: 0.5; }
+            50% { transform: scale(1.3) translate(-20px, -10px); opacity: 1; }
+        }
+
+        .intro-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Welcome text with typewriter effect */
+        .intro-welcome {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #6ab0fe;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fadeInUp 0.8s ease forwards;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(106, 176, 254, 0.3);
+        }
+
+        /* Main brand with glow */
+        .intro-brand {
+            font-size: 5.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #6ab0fe, #ffd966, #6ab0fe);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 3s ease-in-out infinite, fadeInUp 0.8s ease 0.3s forwards;
+            opacity: 0;
+            letter-spacing: 6px;
+            text-shadow: none;
+            filter: drop-shadow(0 0 30px rgba(106, 176, 254, 0.2));
+        }
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .intro-sub {
+            font-size: 1.8rem;
+            font-weight: 300;
+            color: #b6d6ff;
+            margin: 8px 0 35px;
+            letter-spacing: 12px;
+            opacity: 0;
+            animation: fadeInUp 0.8s ease 0.6s forwards;
+            text-transform: uppercase;
+        }
+
+        /* Loading bar kece */
+        .intro-loader {
+            width: 250px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeInUp 0.8s ease 0.9s forwards;
+            box-shadow: 0 0 20px rgba(106, 176, 254, 0.2);
+        }
+        .intro-loader .bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #6ab0fe, #ffd966);
+            border-radius: 4px;
+            animation: loadBar 4s ease-in-out forwards;
+            box-shadow: 0 0 20px rgba(106, 176, 254, 0.5);
+        }
+        @keyframes loadBar {
+            0% { width: 0%; }
+            20% { width: 25%; }
+            50% { width: 60%; }
+            80% { width: 85%; }
+            100% { width: 100%; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #6ab0fe;
+            border-radius: 50%;
+            opacity: 0.4;
+            animation: floatParticle 8s infinite ease-in-out;
+        }
+        .particle:nth-child(1) { top: 10%; left: 15%; animation-delay: 0s; width: 8px; height: 8px; }
+        .particle:nth-child(2) { top: 20%; right: 20%; animation-delay: 1.5s; width: 5px; height: 5px; }
+        .particle:nth-child(3) { bottom: 30%; left: 10%; animation-delay: 3s; width: 10px; height: 10px; }
+        .particle:nth-child(4) { bottom: 20%; right: 15%; animation-delay: 4.5s; width: 6px; height: 6px; }
+        .particle:nth-child(5) { top: 50%; left: 5%; animation-delay: 2s; width: 4px; height: 4px; }
+        .particle:nth-child(6) { top: 40%; right: 5%; animation-delay: 3.5s; width: 7px; height: 7px; }
+        @keyframes floatParticle {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.3; }
+            50% { transform: translateY(-40px) scale(1.5); opacity: 0.8; }
+        }
+
+        /* ===== FLOATING BUTTONS GROUP ===== */
+        .floating-buttons {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .floating-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            text-decoration: none;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+            background: rgba(18, 58, 92, 0.85);
+            backdrop-filter: blur(4px);
+            color: white;
+            animation: floatButton 3s ease-in-out infinite;
+        }
+        /* Each button has different animation delay */
+        .floating-buttons .btn-sound { animation-delay: 0s; order: 1; }
+        .floating-buttons .btn-whatsapp { animation-delay: 0.5s; order: 2; }
+        .floating-buttons .btn-cart { animation-delay: 1s; order: 3; }
+
+        @keyframes floatButton {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .floating-btn:hover {
+            transform: scale(1.15) translateY(-5px) !important;
+            animation-play-state: paused;
+        }
+
+        .floating-btn .tooltip {
+            position: absolute;
+            right: 80px;
+            background: rgba(13, 45, 68, 0.95);
+            color: white;
+            padding: 5px 16px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            border: 1px solid #4d9de0;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            text-transform: uppercase;
+            backdrop-filter: blur(2px);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .floating-btn:hover .tooltip {
+            opacity: 1;
+            transform: translateX(-10px);
+        }
+
+        .btn-sound {
+            border-color: #4d9de0;
+            background: rgba(18, 58, 92, 0.85);
+        }
+        .btn-sound:hover {
+            background: rgba(31, 90, 122, 0.95);
+            border-color: #ffd966;
+            box-shadow: 0 0 40px rgba(77, 157, 224, 0.4);
+        }
+        .btn-sound.sound-on {
+            border-color: #ffd966;
+            background: rgba(31, 90, 122, 0.9);
+            box-shadow: 0 0 30px rgba(255, 217, 102, 0.2);
+        }
+
+        .btn-whatsapp {
+            border-color: #4caf84;
+            background: linear-gradient(135deg, #25a55a, #2fc76a);
+        }
+        .btn-whatsapp:hover {
+            box-shadow: 0 0 40px rgba(37, 165, 90, 0.5);
+            border-color: #6fcf97;
+        }
+
+        .btn-cart {
+            border-color: #ffd966;
+            background: linear-gradient(135deg, #f3b33d, #f5c84a);
+            color: #0b1f2f;
+        }
+        .btn-cart:hover {
+            box-shadow: 0 0 40px rgba(243, 179, 61, 0.5);
+            border-color: #ffe484;
+        }
+        .btn-cart .badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            min-width: 26px;
+            height: 26px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #0b2b4a;
+        }
+        .btn-cart .total-badge {
+            position: absolute;
+            bottom: -8px;
+            background: rgba(13, 45, 68, 0.95);
+            color: #ffe484;
+            border-radius: 30px;
+            padding: 2px 14px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            border: 1px solid #4d9de0;
+            white-space: nowrap;
+            backdrop-filter: blur(2px);
+        }
+
+        @media (max-width: 550px) {
+            .floating-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5rem;
+            }
+            .floating-buttons {
+                bottom: 20px;
+                right: 20px;
+                gap: 12px;
+            }
+            .floating-btn .tooltip {
+                right: 70px;
+                font-size: 0.6rem;
+                padding: 3px 12px;
+            }
+            .btn-cart .badge {
+                min-width: 22px;
+                height: 22px;
+                font-size: 0.6rem;
+            }
+            .btn-cart .total-badge {
+                font-size: 0.5rem;
+                padding: 1px 10px;
+                bottom: -6px;
+            }
+            .intro-welcome { font-size: 1.5rem; }
+            .intro-brand { font-size: 3rem; }
+            .intro-sub { font-size: 1.2rem; letter-spacing: 6px; }
+            .intro-loader { width: 180px; }
+        }
+
+        /* Rest of styles (store, products, modals) - same as before */
+        .app-wrapper {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 20px 20px 30px;
+            display: none;
+            position: relative;
+            z-index: 5;
+        }
+        .store-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(18, 58, 92, 0.85);
+            backdrop-filter: blur(4px);
+            padding: 15px 25px;
+            border-radius: 40px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+            margin-bottom: 25px;
+            border: 1px solid #2e6a94;
+            flex-wrap: wrap;
+        }
+        .brand {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #9ac8ff;
+            text-transform: uppercase;
+        }
+        .brand i { color: #ffd966; margin-right: 8px; }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .header-right span { color: #b8d8fd; font-size: 0.95rem; text-transform: uppercase; }
+        .page-grid-nav {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+        .page-box {
+            background: rgba(18, 58, 92, 0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 24px;
+            padding: 16px 10px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid #25648b;
+            transition: 0.25s;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .page-box:hover {
+            transform: translateY(-6px);
+            border-color: #5ba3e0;
+            background: rgba(26, 75, 110, 0.9);
+        }
+        .page-box.active-box {
+            border-color: #ffd966;
+            background: rgba(31, 90, 122, 0.9);
+            box-shadow: 0 0 20px #3d8fd9;
+        }
+        .page-box img {
+            width: 100%;
+            max-height: 120px;
+            object-fit: contain;
+            border-radius: 16px;
+            background: rgba(13, 45, 68, 0.7);
+            padding: 6px;
+            margin-bottom: 8px;
+        }
+        .page-box span {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #ddf0ff;
+            display: block;
+            text-transform: uppercase;
+        }
+        .page-box .status-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #e74c3c;
+            color: white;
+            font-size: 0.6rem;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .page-box.active-box .status-badge {
+            background: #2ecc71;
+        }
+        .page-content {
+            display: none;
+            animation: fade 0.3s ease;
+        }
+        .page-content.show {
+            display: block;
+        }
+        @keyframes fade {
+            from { opacity: 0.3; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            border-left: 8px solid #4d9de0;
+            padding-left: 18px;
+            color: #d6eaff;
+            text-transform: uppercase;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 18px;
+            margin: 15px 0 20px;
+        }
+        .product-card {
+            background: rgba(22, 63, 94, 0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 14px 10px 16px;
+            text-align: center;
+            border: 1px solid #2d6f99;
+            transition: 0.2s;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+        }
+        .product-card:hover { transform: scale(1.02); background: rgba(26, 75, 110, 0.9); border-color: #5ba3e0; }
+        .product-card .item-img {
+            width: 100%;
+            height: 90px;
+            object-fit: contain;
+            background: rgba(13, 45, 68, 0.7);
+            border-radius: 16px;
+            padding: 4px;
+            margin-bottom: 8px;
+        }
+        .product-card .item-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #ddf0ff;
+            margin: 4px 0;
+            text-transform: uppercase;
+        }
+        .product-card .item-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffe484;
+            margin: 6px 0 10px;
+        }
+        .add-btn {
+            background: #1f6ea3;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 10px 0;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: auto;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-transform: uppercase;
+            width: 100%;
+            min-height: 44px;
+        }
+        .add-btn:hover { background: #2f8bc9; box-shadow: 0 0 16px #3d8fd9; }
+        .cart-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .cart-modal.show { display: flex; }
+        .cart-modal-content {
+            background: linear-gradient(145deg, #103a56, #1a4b6e);
+            border-radius: 40px;
+            padding: 25px 30px;
+            max-width: 540px;
+            width: 100%;
+            border: 2px solid #4d9de0;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+        }
+        .cart-modal-content h3 {
+            color: #b3d9ff;
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-transform: uppercase;
+        }
+        .cart-modal-content h3 span { background: #f3b33d; color: #0b1f2f; padding: 0 14px; border-radius: 40px; }
+        .select-all-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            background: rgba(13, 45, 68, 0.8);
+            border-radius: 16px;
+            border: 1px solid #25648b;
+        }
+        .select-all-row label {
+            color: #b8d8fd;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+        }
+        .select-all-row label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #ffd966;
+            cursor: pointer;
+        }
+        .select-all-row .selected-info {
+            margin-left: auto;
+            color: #ffd966;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .cart-modal-items {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 200px;
+            margin-bottom: 10px;
+            padding-right: 5px;
+        }
+        .cart-modal-items .cart-item {
+            background: rgba(13, 45, 68, 0.8);
+            padding: 8px 12px;
+            margin: 4px 0;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 2px solid #25648b;
+            cursor: pointer;
+            transition: 0.2s;
+            user-select: none;
+        }
+        .cart-modal-items .cart-item:hover {
+            border-color: #5ba3e0;
+            background: rgba(22, 63, 94, 0.9);
+        }
+        .cart-modal-items .cart-item.selected {
+            border-color: #ffd966;
+            background: rgba(31, 75, 110, 0.9);
+            box-shadow: 0 0 12px rgba(255, 217, 102, 0.15);
+        }
+        .cart-modal-items .cart-item .check-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #34759e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: 0.2s;
+            background: rgba(13, 45, 68, 0.8);
+            color: transparent;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        .cart-modal-items .cart-item.selected .check-icon {
+            background: #ffd966;
+            border-color: #ffd966;
+            color: #0b1f2f;
+        }
+        .cart-modal-items .cart-item .item-info {
+            flex: 1;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+        .cart-modal-items .cart-item .item-info .price {
+            color: #ffe484;
+            font-weight: 600;
+        }
+        .cart-modal-items .cart-item .remove-item {
+            background: #b33;
+            border: none;
+            color: white;
+            border-radius: 30px;
+            padding: 0 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+            height: 28px;
+            width: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cart-modal-items .cart-item .remove-item:hover { background: #d44; }
+        .cart-modal-items .empty-msg { color: #9bbfdd; text-align: center; padding: 20px 0; text-transform: uppercase; }
+        .detail-form-in-modal {
+            background: rgba(13, 45, 68, 0.8);
+            padding: 14px 16px;
+            border-radius: 20px;
+            margin: 8px 0 10px;
+            border: 1px solid #34759e;
+            display: none;
+        }
+        .detail-form-in-modal.show {
+            display: block;
+        }
+        .detail-form-in-modal h4 {
+            color: #ffd966;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+        }
+        .detail-form-in-modal .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .detail-form-in-modal .form-group {
+            flex: 1 0 150px;
+        }
+        .detail-form-in-modal label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 3px;
+            color: #b8d8fd;
+            font-size: 0.7rem;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .detail-form-in-modal input {
+            width: 100%;
+            padding: 8px 14px;
+            border-radius: 30px;
+            border: 2px solid #34759e;
+            background: rgba(11, 43, 74, 0.8);
+            color: white;
+            font-size: 0.8rem;
+            transition: 0.2s;
+            outline: none;
+            text-transform: uppercase;
+        }
+        .detail-form-in-modal input:focus {
+            border-color: #ffd966;
+            box-shadow: 0 0 12px rgba(255, 217, 102, 0.2);
+            background: rgba(22, 63, 94, 0.9);
+        }
+        .detail-form-in-modal input::placeholder {
+            color: #7a9fc0;
+            text-transform: uppercase;
+        }
+        .cart-modal-content .modal-total {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #ffe484;
+            text-align: right;
+            padding: 8px 0;
+            border-top: 2px solid #34759e;
+        }
+        .cart-modal-content .modal-total .selected-count {
+            font-size: 0.8rem;
+            color: #b8d8fd;
+            font-weight: 400;
+        }
+        .cart-modal-content .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .cart-modal-content .modal-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+            text-transform: uppercase;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .cart-modal-content .modal-actions .btn-checkout-modal {
+            background: #f3b33d;
+            color: #0b1f2f;
+        }
+        .cart-modal-content .modal-actions .btn-checkout-modal:hover { background: #ffcd6a; }
+        .cart-modal-content .modal-actions .btn-cancel-modal {
+            background: #7a8b9e;
+            color: white;
+        }
+        .cart-modal-content .modal-actions .btn-cancel-modal:hover { background: #9aabbe; }
+        .checkout-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .checkout-modal.show { display: flex; }
+        .modal-content {
+            background: linear-gradient(145deg, #103a56, #1a4b6e);
+            border-radius: 40px;
+            padding: 30px 35px;
+            max-width: 500px;
+            width: 100%;
+            border: 2px solid #4d9de0;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+        }
+        .modal-content h2 {
+            color: #b3d9ff;
+            margin-bottom: 15px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        .modal-content .qr-img {
+            display: block;
+            margin: 10px auto;
+            max-width: 200px;
+            border-radius: 20px;
+            border: 3px solid #4d9de0;
+            background: white;
+            padding: 8px;
+        }
+        .modal-content .cust-detail {
+            background: rgba(13, 45, 68, 0.8);
+            padding: 16px 20px;
+            border-radius: 24px;
+            margin: 15px 0;
+            border: 1px solid #34759e;
+        }
+        .modal-content .cust-detail p {
+            margin: 5px 0;
+            color: #ddf0ff;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+        .modal-content .cust-detail p strong { color: #b8d8fd; }
+        .modal-content .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .modal-content .btn-group button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+            text-transform: uppercase;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-send { background: #25a55a; color: white; }
+        .btn-send:hover { background: #2fc76a; }
+        .btn-close-modal { background: #7a8b9e; color: white; }
+        .btn-close-modal:hover { background: #9aabbe; }
+        @media (max-width: 900px) {
+            .page-grid-nav { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 550px) {
+            .page-grid-nav { grid-template-columns: 1fr 1fr; }
+            .product-grid { grid-template-columns: 1fr 1fr; }
+            .modal-content { padding: 20px; }
+            .cart-modal-content { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Video Background -->
+    <div id="video-container">
+        <video id="bg-video" muted playsinline preload="auto" loop>
+            <source src="https://files.catbox.moe/nsmd0t.mp4" type="video/mp4">
+        </video>
+        <div class="fallback-bg"></div>
+    </div>
+    <div class="overlay"></div>
+
+    <!-- ===== INTRO SCREEN KECE ===== -->
+    <div id="intro-screen">
+        <!-- Floating particles -->
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        
+        <div class="intro-content">
+            <div class="intro-welcome">WELCOME TO</div>
+            <div class="intro-brand">LR STORE</div>
+            <div class="intro-sub">SHOP</div>
+            <div class="intro-loader">
+                <div class="bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FLOATING BUTTONS ===== -->
+    <div class="floating-buttons">
+        <button class="floating-btn btn-sound" id="soundBtn" onclick="toggleSound()">
+            <i class="fas fa-volume-mute" id="soundIcon"></i>
+            <span class="tooltip" id="soundTooltip">BUNYI MATI</span>
+        </button>
+        
+        <a class="floating-btn btn-whatsapp" href="https://wa.me/601115804115" target="_blank">
+            <i class="fab fa-whatsapp"></i>
+            <span class="tooltip">WHATSAPP OWNER</span>
+        </a>
+        
+        <button class="floating-btn btn-cart" id="cartFab" onclick="openCartModal()">
+            <i class="fas fa-shopping-cart"></i>
+            <span class="badge" id="fabBadge">0</span>
+            <span class="total-badge" id="fabTotal">RM 0.00</span>
+            <span class="tooltip">TROLI ANDA</span>
+        </button>
+    </div>
+
+    <div class="app-wrapper" id="appWrapper">
+        <header class="store-header">
+            <div class="brand"><i class="fas fa-shopping-cart"></i> LR STORE SHOP</div>
+        </header>
+        <div class="page-grid-nav" id="pageGridNav">
+            <div class="page-box" data-page="page1">
+                <span class="status-badge">TUTUP</span>
+                <img src="https://files.catbox.moe/2q6fpd.webp" alt="Free Fire" onerror="this.src='https://via.placeholder.com/120/1f4b75/6ab0fe?text=FF'">
+                <span>DIAMOND FF</span>
+            </div>
+            <div class="page-box" data-page="page2">
+                <span class="status-badge">TUTUP</span>
+                <img src="https://files.catbox.moe/nopxbh.webp" alt="Mobile Legend" onerror="this.src='https://via.placeholder.com/120/1f4b75/6ab0fe?text=ML'">
+                <span>DIAMOND ML</span>
+            </div>
+            <div class="page-box" data-page="page3">
+                <span class="status-badge">TUTUP</span>
+                <img src="https://files.catbox.moe/85ofvz.webp" alt="Roblox" onerror="this.src='https://via.placeholder.com/120/1f4b75/6ab0fe?text=Roblox'">
+                <span>ROBLOX</span>
+            </div>
+            <div class="page-box" data-page="page4">
+                <span class="status-badge">TUTUP</span>
+                <img src="https://files.catbox.moe/a9w5sw.webp" alt="Starlight" onerror="this.src='https://via.placeholder.com/120/1f4b75/6ab0fe?text=Starlight'">
+                <span>STARLIGHT & GIFT</span>
+            </div>
+        </div>
+        <div id="page1" class="page-content">
+            <div class="page-title"><i class="fas fa-gem"></i> DIAMOND FREE FIRE</div>
+            <div class="product-grid" id="ffGrid"></div>
+        </div>
+        <div id="page2" class="page-content">
+            <div class="page-title"><i class="fas fa-gem"></i> DIAMOND MOBILE LEGEND</div>
+            <div class="product-grid" id="mlGrid"></div>
+        </div>
+        <div id="page3" class="page-content">
+            <div class="page-title"><i class="fab fa-roblox"></i> ROBUX ROBLOX</div>
+            <div class="product-grid" id="robloxGrid"></div>
+        </div>
+        <div id="page4" class="page-content">
+            <div class="page-title"><i class="fas fa-star"></i> STARLIGHT, VERIFIED SQUAD & SKIN GIFT</div>
+            <div class="product-grid" id="starlightGrid"></div>
+        </div>
+    </div>
+
+    <!-- Modals (same as before) -->
+    <div class="cart-modal" id="cartModal">
+        <div class="cart-modal-content">
+            <h3><i class="fas fa-shopping-cart"></i> TROLI <span id="modalCartCount">0</span></h3>
+            <div class="select-all-row">
+                <label>
+                    <input type="checkbox" id="selectAllCheck" onchange="toggleSelectAll()">
+                    <span>PILIH SEMUA</span>
+                </label>
+                <span class="selected-info" id="selectedInfo">0 DIPILIH</span>
+            </div>
+            <div class="cart-modal-items" id="modalCartItems">
+                <div class="empty-msg">TIADA ITEM DALAM TROLI</div>
+            </div>
+            <div class="detail-form-in-modal" id="detailFormModal">
+                <h4><i class="fas fa-pen"></i> ISI MAKLUMAT ANDA</h4>
+                <div class="form-row" id="formRow">
+                    <div class="form-group" id="namaGroup">
+                        <label><i class="fas fa-user"></i> NAMA</label>
+                        <input type="text" id="inputName" placeholder="NAMA ANDA">
+                    </div>
+                    <div class="form-group" id="nomborGroup">
+                        <label><i class="fas fa-phone"></i> NOMBOR</label>
+                        <input type="text" id="inputPhone" placeholder="NO. TELEFON">
+                    </div>
+                    <div class="form-group" id="extraGroup" style="display:none;">
+                        <label id="extraLabel"><i class="fas fa-id-card"></i> ID / SERVER</label>
+                        <input type="text" id="inputExtra" placeholder="ID & SERVER">
+                    </div>
+                    <div class="form-group" id="usernameGroup" style="display:none;">
+                        <label><i class="fas fa-user-circle"></i> USERNAME</label>
+                        <input type="text" id="inputUsername" placeholder="USERNAME">
+                    </div>
+                    <div class="form-group" id="passwordGroup" style="display:none;">
+                        <label><i class="fas fa-lock"></i> PASSWORD</label>
+                        <input type="password" id="inputPassword" placeholder="PASSWORD">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-total" id="modalTotal">
+                <span class="selected-count" id="selectedCount">0 ITEM DIPILIH</span>
+                <span style="float:right;">JUMLAH: RM 0.00</span>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-checkout-modal" onclick="checkoutSelected()"><i class="fas fa-check-circle"></i> CHECKOUT</button>
+                <button class="btn-cancel-modal" onclick="closeCartModal()"><i class="fas fa-times-circle"></i> BATAL</button>
+            </div>
+        </div>
+    </div>
+    <div class="checkout-modal" id="checkoutModal">
+        <div class="modal-content">
+            <h2><i class="fas fa-qrcode"></i> SETERUSNYA</h2>
+            <img src="https://files.catbox.moe/e4koky.webp" alt="QR Payment" class="qr-img" onerror="this.src='https://via.placeholder.com/200/1f4b75/6ab0fe?text=QR'">
+            <div class="cust-detail" id="custDetailDisplay">
+                <p><strong>NAMA:</strong> <span id="detailName">-</span></p>
+                <p><strong>NOMBOR:</strong> <span id="detailPhone">-</span></p>
+                <p><strong>ID/SERVER:</strong> <span id="detailId">-</span></p>
+                <p><strong>USERNAME:</strong> <span id="detailUser">-</span></p>
+                <p><strong>PASSWORD:</strong> <span id="detailPassword">-</span></p>
+                <p><strong>ITEM:</strong> <span id="detailItems">-</span></p>
+                <p><strong>JUMLAH:</strong> RM <span id="detailTotal">0.00</span></p>
+            </div>
+            <div class="btn-group">
+                <button class="btn-send" onclick="sendToOwner()"><i class="fab fa-whatsapp"></i> SEND TO OWNER</button>
+                <button class="btn-close-modal" onclick="closeCheckoutModal()"><i class="fas fa-times"></i> TUTUP</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === VIDEO & SOUND CONTROL ===
+        const video = document.getElementById('bg-video');
+        const soundBtn = document.getElementById('soundBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundTooltip = document.getElementById('soundTooltip');
+        let isSoundOn = false;
+        let reloadAttempts = 0;
+        const maxReloadAttempts = 3;
+
+        function toggleSound() {
+            if (isSoundOn) {
+                video.muted = true;
+                soundIcon.className = 'fas fa-volume-mute';
+                soundTooltip.textContent = 'BUNYI MATI';
+                soundBtn.classList.remove('sound-on');
+                isSoundOn = false;
+            } else {
+                video.muted = false;
+                video.play().then(() => {
+                    console.log('Video playing with sound');
+                }).catch(function(err) {
+                    console.log('Playback error:', err);
+                    alert('Sila klik/tap skrin untuk menghidupkan bunyi video.');
+                    video.muted = true;
+                    soundIcon.className = 'fas fa-volume-mute';
+                    soundTooltip.textContent = 'BUNYI MATI';
+                    soundBtn.classList.remove('sound-on');
+                    isSoundOn = false;
+                    return;
+                });
+                soundIcon.className = 'fas fa-volume-up';
+                soundTooltip.textContent = 'BUNYI HIDUP';
+                soundBtn.classList.add('sound-on');
+                isSoundOn = true;
+            }
+        }
+
+        function reloadVideo() {
+            if (reloadAttempts >= maxReloadAttempts) {
+                console.log('Max reload attempts reached');
+                return;
+            }
+            reloadAttempts++;
+            console.log('Reloading video attempt', reloadAttempts);
+            video.load();
+            setTimeout(() => {
+                video.play().catch(function(err) {
+                    console.log('Play after reload failed:', err);
+                    if (reloadAttempts < maxReloadAttempts) {
+                        setTimeout(reloadVideo, 2000);
+                    }
+                });
+            }, 500);
+        }
+
+        video.addEventListener('error', function(e) {
+            console.log('Video error:', e);
+            reloadVideo();
+        });
+        video.addEventListener('stalled', function() {
+            console.log('Video stalled, reloading...');
+            reloadVideo();
+        });
+        video.addEventListener('suspend', function() {
+            console.log('Video suspended, reloading...');
+            reloadVideo();
+        });
+        video.addEventListener('pause', function() {
+            if (!video.ended && !video.paused) {
+                video.play().catch(function(err) {});
+            }
+        });
+
+        setInterval(function() {
+            if (video.currentTime > 0 && video.paused && !video.ended) {
+                console.log('Video is stuck, attempting to play...');
+                video.play().catch(function(err) {
+                    if (video.readyState < 2) {
+                        reloadVideo();
+                    }
+                });
+            }
+            if (video.readyState < 2 && !video.ended) {
+                console.log('Video readyState low, reloading...');
+                reloadVideo();
+            }
+        }, 5000);
+
+        // === INTRO SCREEN TIMING ===
+        // "Welcome To" = 2s, "LR Store Shop" = 2s, total 4s + loader animation 4s
+        // But we want total intro ~5s, then hide
+        window.addEventListener('load', function() {
+            // Intro will show for 5 seconds (matching loader animation)
+            setTimeout(() => {
+                document.getElementById('intro-screen').classList.add('hide');
+                document.getElementById('appWrapper').style.display = 'block';
+                document.querySelectorAll('.page-box').forEach(b => {
+                    b.querySelector('.status-badge').textContent = 'TUTUP';
+                });
+                
+                video.muted = true;
+                video.play().then(() => {
+                    console.log('Video started successfully');
+                }).catch(function(err) {
+                    console.log('Initial play failed:', err);
+                    document.addEventListener('click', function playOnClick() {
+                        video.play().catch(function(e) {});
+                        document.removeEventListener('click', playOnClick);
+                    }, { once: true });
+                });
+                
+                reloadAttempts = 0;
+                
+            }, 5000);
+        });
+
+        document.addEventListener('click', function() {
+            if (video.paused && !video.ended) {
+                video.play().catch(function(err) {});
+            }
+        });
+
+        // === STORE LOGIC ===
+        const products = {
+            ff: [
+                { name: '25 DIAMOND', price: 1.00, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '100 DIAMOND', price: 3.95, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '310 DIAMOND', price: 12.40, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '520 DIAMOND', price: 19.00, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '1060 DIAMOND', price: 35.50, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '2180 DIAMOND', price: 72.00, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '5600 DIAMOND', price: 162.50, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: '11500 DIAMOND', price: 350.00, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: 'EVO ACCES (3-DAY)', price: 3.50, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: 'EVO ACCES (7-DAY)', price: 4.50, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: 'EVO ACCES (30-DAY)', price: 12.00, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: 'WEEKLY LITE', price: 1.50, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: 'WEEKLY MEMBERSHIPS', price: 7.00, img: 'https://files.catbox.moe/2q6fpd.webp' },
+                { name: 'MONTHLY MEMBERSHIPS', price: 35.50, img: 'https://files.catbox.moe/2q6fpd.webp' }
+            ],
+            ml: [
+                { name: '5 ML (ID)', price: 0.40, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '12 ML (ID)', price: 0.92, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '19 ML (ID)', price: 1.50, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '28 ML (ID)', price: 2.30, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '144 ML (ID)', price: 10, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '214 ML (ID)', price: 13.70, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '355 ML (ID)', price: 24.70, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '568 ML (ID)', price: 37.50, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '1045 ML (ID)', price: 68.40, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '2010 ML (ID)', price: 122.80, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: 'WDP (ID)', price: 8.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '14 ML (MY)', price: 1.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '42 ML (MY)', price: 3.15, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '70 ML (MY)', price: 5.20, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '140 ML (MY)', price: 10.60, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '182 ML (MY)', price: 13.90, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '210 ML (MY)', price: 15.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '355 ML (MY)', price: 25.60, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '429 ML (MY)', price: 30.30, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '513 ML (MY)', price: 35.90, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '569 ML (MY)', price: 40.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '639 ML (MY)', price: 44.50, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '716 ML (MY)', price: 49.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '772 ML (MY)', price: 54.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '1070 ML (MY)', price: 74.20, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '1285 ML (MY)', price: 98.20, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '1460 ML (MY)', price: 99.90, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '1530 ML (MY)', price: 105.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: '2162 ML (MY)', price: 150.00, img: 'https://files.catbox.moe/nopxbh.webp' },
+                { name: 'WDP (MY)', price: 8.60, img: 'https://files.catbox.moe/nopxbh.webp' }
+            ],
+            roblox: [
+                { name: '100 ROBUX (GP)', price: 4.80, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '200 ROBUX (GP)', price: 8.50, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '300 ROBUX (GP)', price: 12.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '400 ROBUX (GP)', price: 17.50, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '500 ROBUX (GP)', price: 19.20, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '1000 ROBUX (GP)', price: 40.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '2000 ROBUX (GP)', price: 76.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '5000 ROBUX (GP)', price: 180.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '80 ROBUX (LOGIN)', price: 4.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '160 ROBUX (LOGIN)', price: 8.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '240 ROBUX (LOGIN)', price: 12.50, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '320 ROBUX (LOGIN)', price: 16.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '500 ROBUX (LOGIN)', price: 19.50, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '1000 ROBUX (LOGIN)', price: 38.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '1500 ROBUX (LOGIN)', price: 57.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '2000 ROBUX (LOGIN)', price: 75.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '3000 ROBUX (LOGIN)', price: 110.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '4000 ROBUX (LOGIN)', price: 148.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '5000 ROBUX (LOGIN)', price: 185.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '10000 ROBUX (LOGIN)', price: 360.00, img: 'https://files.catbox.moe/85ofvz.webp' },
+                { name: '22500 ROBUX (LOGIN)', price: 800.50, img: 'https://files.catbox.moe/85ofvz.webp' }
+            ],
+            starlight: [
+                { name: 'STARLIGHT BASIC', price: 9.00, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'STARLIGHT PREMIUM', price: 19.00, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'STARLIGHT PREORDER', price: 8.85, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN PAINTED 188💎', price: 8.00, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN BASIC 269💎', price: 10.00, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN BASIC 299💎', price: 10.80, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN ELITE 399💎', price: 16.20, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN ELITE 599💎', price: 19.80, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN SPECIAL 749💎', price: 27.00, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN EPIC 899💎', price: 32.50, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SKIN 1089💎', price: 40.50, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SQUAD VERIFY 7 DAYS', price: 7.50, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SQUAD VERIFY 15 DAYS', price: 10.80, img: 'https://files.catbox.moe/a9w5sw.webp' },
+                { name: 'SQUAD VERIFY 30 DAYS', price: 17.00, img: 'https://files.catbox.moe/a9w5sw.webp' }
+            ]
+        };
+        let cart = [];
+        let currentPage = null;
+        let selectedIndices = new Set();
+
+        function renderProducts(gridId, productArray) {
+            const grid = document.getElementById(gridId);
+            if (!grid) return;
+            grid.innerHTML = '';
+            productArray.forEach((p) => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <img src="${p.img}" alt="${p.name}" class="item-img" onerror="this.src='https://via.placeholder.com/100/1f4b75/6ab0fe?text=LR'">
+                    <div class="item-name">${p.name}</div>
+                    <div class="item-price">RM ${p.price.toFixed(2)}</div>
+                    <button class="add-btn" data-name="${p.name}" data-price="${p.price}" data-img="${p.img}"><i class="fas fa-cart-plus"></i> ADD</button>
+                `;
+                grid.appendChild(card);
+            });
+            grid.querySelectorAll('.add-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    addToCart({ name: this.dataset.name, price: parseFloat(this.dataset.price), img: this.dataset.img });
+                });
+            });
+        }
+
+        function addToCart(item) {
+            cart.push(item);
+            selectedIndices.add(cart.length - 1);
+            updateCartUI();
+            updateDetailForm();
+            document.getElementById('detailFormModal').classList.add('show');
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            const newSelected = new Set();
+            selectedIndices.forEach(i => {
+                if (i < index) newSelected.add(i);
+                else if (i > index) newSelected.add(i - 1);
+            });
+            selectedIndices = newSelected;
+            updateCartUI();
+            if (cart.length === 0) {
+                document.getElementById('detailFormModal').classList.remove('show');
+            }
+        }
+
+        function toggleSelectItem(index) {
+            if (selectedIndices.has(index)) {
+                selectedIndices.delete(index);
+            } else {
+                selectedIndices.add(index);
+            }
+            renderCartModal();
+            updateCartSummary();
+            updateSelectAllState();
+        }
+
+        function toggleSelectAll() {
+            const checked = document.getElementById('selectAllCheck').checked;
+            if (checked) {
+                selectedIndices = new Set(cart.map((_, i) => i));
+            } else {
+                selectedIndices = new Set();
+            }
+            renderCartModal();
+            updateCartSummary();
+        }
+
+        function updateSelectAllState() {
+            const check = document.getElementById('selectAllCheck');
+            if (cart.length > 0) {
+                check.checked = selectedIndices.size === cart.length;
+            } else {
+                check.checked = false;
+            }
+        }
+
+        function updateCartUI() {
+            const count = cart.length;
+            document.getElementById('fabBadge').textContent = count;
+            document.getElementById('modalCartCount').textContent = count;
+            updateCartSummary();
+            renderCartModal();
+        }
+
+        function updateCartSummary() {
+            const total = cart.reduce((sum, i) => sum + i.price, 0);
+            document.getElementById('fabTotal').textContent = `RM ${total.toFixed(2)}`;
+            const selectedTotal = getSelectedTotal();
+            document.getElementById('modalTotal').innerHTML = `
+                <span class="selected-count" id="selectedCount">${selectedIndices.size} ITEM DIPILIH</span>
+                <span style="float:right;">JUMLAH: RM ${selectedTotal.toFixed(2)}</span>
+            `;
+            document.getElementById('selectedInfo').textContent = `${selectedIndices.size} DIPILIH`;
+        }
+
+        function getSelectedTotal() {
+            let total = 0;
+            selectedIndices.forEach(i => {
+                if (cart[i]) total += cart[i].price;
+            });
+            return total;
+        }
+
+        function renderCartModal() {
+            const container = document.getElementById('modalCartItems');
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="empty-msg">TIADA ITEM DALAM TROLI</div>';
+                document.getElementById('selectAllCheck').checked = false;
+                return;
+            }
+            let html = '';
+            cart.forEach((item, idx) => {
+                const isSelected = selectedIndices.has(idx);
+                html += `
+                    <div class="cart-item ${isSelected ? 'selected' : ''}" onclick="toggleSelectItem(${idx})">
+                        <div class="check-icon">${isSelected ? '✓' : ''}</div>
+                        <span class="item-info">${item.name} <span class="price">RM${item.price.toFixed(2)}</span></span>
+                        <button class="remove-item" onclick="event.stopPropagation(); removeFromCart(${idx})">✕</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            updateSelectAllState();
+        }
+
+        function updateDetailForm() {
+            const page = currentPage || 'page1';
+            const extraGroup = document.getElementById('extraGroup');
+            const extraLabel = document.getElementById('extraLabel');
+            const extraInput = document.getElementById('inputExtra');
+            const usernameGroup = document.getElementById('usernameGroup');
+            const usernameInput = document.getElementById('inputUsername');
+            const passwordGroup = document.getElementById('passwordGroup');
+            const passwordInput = document.getElementById('inputPassword');
+
+            extraGroup.style.display = 'none';
+            usernameGroup.style.display = 'none';
+            passwordGroup.style.display = 'none';
+
+            if (page === 'page1') {
+                extraGroup.style.display = 'block';
+                extraLabel.innerHTML = '<i class="fas fa-id-card"></i> ID FREE FIRE';
+                extraInput.placeholder = 'MASUKKAN ID FF';
+                usernameGroup.style.display = 'block';
+                usernameInput.placeholder = 'USERNAME FF';
+            } else if (page === 'page2') {
+                extraGroup.style.display = 'block';
+                extraLabel.innerHTML = '<i class="fas fa-id-card"></i> ID & SERVER ML';
+                extraInput.placeholder = 'CTH: 12345 6789';
+            } else if (page === 'page3') {
+                usernameGroup.style.display = 'block';
+                usernameInput.placeholder = 'USERNAME ROBLOX';
+                const hasLogin = cart.some(item => item.name.includes('LOGIN'));
+                if (hasLogin) {
+                    passwordGroup.style.display = 'block';
+                    passwordInput.placeholder = 'PASSWORD ROBLOX';
+                }
+            } else if (page === 'page4') {
+                extraGroup.style.display = 'block';
+                extraLabel.innerHTML = '<i class="fas fa-id-card"></i> ID & SERVER ML';
+                extraInput.placeholder = 'ID & SERVER ML';
+            }
+        }
+
+        function openCartModal() {
+            renderCartModal();
+            updateCartSummary();
+            updateDetailForm();
+            if (cart.length > 0) {
+                document.getElementById('detailFormModal').classList.add('show');
+            }
+            document.getElementById('cartModal').classList.add('show');
+        }
+
+        function closeCartModal() {
+            document.getElementById('cartModal').classList.remove('show');
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('checkoutModal').classList.remove('show');
+        }
+
+        function checkoutSelected() {
+            if (selectedIndices.size === 0) {
+                alert('SILA PILIH SEKURANG-KURANGNYA SATU ITEM UNTUK CHECKOUT.');
+                return;
+            }
+            const name = document.getElementById('inputName').value.trim();
+            const phone = document.getElementById('inputPhone').value.trim();
+            const extra = document.getElementById('inputExtra').value.trim();
+            const username = document.getElementById('inputUsername').value.trim();
+            const password = document.getElementById('inputPassword').value.trim();
+
+            if (!name) { alert('SILA MASUKKAN NAMA.'); return; }
+            if (!phone) { alert('SILA MASUKKAN NOMBOR.'); return; }
+
+            const page = currentPage || 'page1';
+            let idServer = extra || '-';
+            let user = username || '-';
+            let pass = password || '-';
+
+            if (page === 'page1') {
+                if (!extra) { alert('SILA MASUKKAN ID FREE FIRE.'); return; }
+                if (!username) { alert('SILA MASUKKAN USERNAME FREE FIRE.'); return; }
+                idServer = extra;
+                user = username;
+            } else if (page === 'page2') {
+                if (!extra) { alert('SILA MASUKKAN ID & SERVER ML.'); return; }
+                idServer = extra;
+            } else if (page === 'page3') {
+                if (!username) { alert('SILA MASUKKAN USERNAME ROBLOX.'); return; }
+                user = username;
+                const hasLogin = cart.some(item => item.name.includes('LOGIN'));
+                if (hasLogin && !password) { alert('SILA MASUKKAN PASSWORD ROBLOX.'); return; }
+                if (hasLogin) pass = password;
+            } else if (page === 'page4') {
+                if (!extra) { alert('SILA MASUKKAN ID & SERVER ML.'); return; }
+                idServer = extra;
+            }
+
+            const selectedItems = [];
+            selectedIndices.forEach(i => {
+                if (cart[i]) selectedItems.push(cart[i]);
+            });
+
+            const total = selectedItems.reduce((sum, i) => sum + i.price, 0);
+            const itemNames = selectedItems.map(i => i.name).join(', ');
+
+            document.getElementById('detailName').textContent = name;
+            document.getElementById('detailPhone').textContent = phone;
+            document.getElementById('detailId').textContent = idServer;
+            document.getElementById('detailUser').textContent = user;
+            document.getElementById('detailPassword').textContent = pass;
+            document.getElementById('detailItems').textContent = itemNames;
+            document.getElementById('detailTotal').textContent = total.toFixed(2);
+
+            closeCartModal();
+            document.getElementById('checkoutModal').classList.add('show');
+        }
+
+        function sendToOwner() {
+            const name = document.getElementById('detailName').textContent;
+            const phone = document.getElementById('detailPhone').textContent;
+            const id = document.getElementById('detailId').textContent;
+            const user = document.getElementById('detailUser').textContent;
+            const pass = document.getElementById('detailPassword').textContent;
+            const items = document.getElementById('detailItems').textContent;
+            const total = document.getElementById('detailTotal').textContent;
+
+            let message = `HAI OWNER! SAYA INGIN CHECKOUT:%0A%0A📌 NAMA: ${name}%0A📞 NOMBOR: ${phone}`;
+            if (id !== '-') message += `%0A🆔 ID/SERVER: ${id}`;
+            if (user !== '-') message += `%0A👤 USERNAME: ${user}`;
+            if (pass !== '-') message += `%0A🔑 PASSWORD: ${pass}`;
+            message += `%0A🛒 ITEM: ${items}%0A💰 JUMLAH: RM ${total}%0A%0ATERIMA KASIH!`;
+
+            const url = `https://wa.me/601115804115?text=${message}`;
+            window.open(url, '_blank');
+        }
+
+        function togglePage(pageId) {
+            const content = document.getElementById(pageId);
+            const box = document.querySelector(`.page-box[data-page="${pageId}"]`);
+            const isOpen = content.classList.contains('show');
+
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('show'));
+            document.querySelectorAll('.page-box').forEach(b => b.classList.remove('active-box'));
+
+            if (!isOpen) {
+                content.classList.add('show');
+                box.classList.add('active-box');
+                box.querySelector('.status-badge').textContent = 'BUKA';
+                currentPage = pageId;
+                if (pageId === 'page1') renderProducts('ffGrid', products.ff);
+                else if (pageId === 'page2') renderProducts('mlGrid', products.ml);
+                else if (pageId === 'page3') renderProducts('robloxGrid', products.roblox);
+                else if (pageId === 'page4') renderProducts('starlightGrid', products.starlight);
+                updateDetailForm();
+            } else {
+                box.querySelector('.status-badge').textContent = 'TUTUP';
+                currentPage = null;
+            }
+        }
+
+        document.querySelectorAll('.page-box').forEach(box => {
+            box.addEventListener('click', function() {
+                togglePage(this.dataset.page);
+            });
+        });
+
+        document.querySelectorAll('.cart-modal, .checkout-modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
